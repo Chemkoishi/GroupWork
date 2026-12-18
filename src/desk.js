@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { api, recover, stream, unique, busy, ready } from './client.js'
 import { roleHistory, roleFeed, bind, provider, people } from '../shared.mjs'
 import { memoryFor } from '../memory.mjs'
+import { applyDelta, automatic } from '../workflow.mjs'
 
 export function useDesk() {
   const [ui, render] = useState(null),
@@ -15,6 +16,52 @@ export function useDesk() {
     queue = useRef(Promise.resolve()),
     jobs = useRef(new Map())
   const archived = useRef(new Set())
+  function positions() {
+    return Object.fromEntries(
+      (data.current?.rooms || []).filter((r) => r.flowSeq).map((r) => [r.id, r.flowSeq]),
+    )
+  }
+  function receive({ updates }) {
+    if (!updates?.length || !data.current) return
+    const rooms = data.current.rooms.map((r) =>
+      applyDelta(
+        r,
+        updates.find((x) => x.id === r.id),
+      ),
+    )
+    render((data.current = { ...data.current, rooms }))
+  }
+  async function collaborate(roomId, action, params = {}) {
+    if (action === 'start') {
+      if (jobs.current.has(roomId)) throw Error('请等待群聊当前回复结束。')
+      if (!(await persist())) throw Error('请先解决会话保存冲突。')
+    }
+    const response = await api(action === 'start' ? 'flow-start' : 'flow-control', {
+      ...params,
+      roomId,
+      action,
+      since: positions(),
+    })
+    receive(response)
+  }
+  useEffect(() => {
+    let active = true,
+      handle
+    async function poll() {
+      if (!active) return
+      if (data.current)
+        try {
+          const result = await api('flow-state', { since: positions() })
+          if (active) receive(result)
+        } catch {}
+      if (active) handle = setTimeout(poll, data.current?.rooms.some((r) => automatic(r.flow)) ? 1000 : 5500)
+    }
+    handle = setTimeout(poll, 1200)
+    return () => {
+      active = false
+      clearTimeout(handle)
+    }
+  }, [])
   function loaded(ui) {
     archived.current = new Set(ui.rooms.filter((r) => r.origin).map((r) => r.id))
     return recover(ui)
@@ -266,5 +313,20 @@ export function useDesk() {
     job.ctrl.abort()
     for (const item of job.pending) api('stop', { job: item.id }).catch(() => {})
   }
-  return { ui, s, update, failure, toast, notify, change, edit, send, retry, stop, persist, importBatch }
+  return {
+    ui,
+    s,
+    update,
+    failure,
+    toast,
+    notify,
+    change,
+    edit,
+    send,
+    retry,
+    stop,
+    persist,
+    importBatch,
+    collaborate,
+  }
 }

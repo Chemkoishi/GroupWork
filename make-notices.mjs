@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 const pkgs = JSON.parse(readFileSync('package-lock.json')).packages
 let notices = [
-  'GROUP WORK 0.9.1 – Third party notices\n\nProduct names and logos are trademarks of their respective owners.\nThe OpenAI, Google and Cloudflare command line tools are external dependencies, not bundled in this package.',
+  'GROUP WORK 0.9.2 – Third party notices\n\nProduct names and logos are trademarks of their respective owners.\nThe OpenAI, Google and Cloudflare command line tools are external dependencies, not bundled in this package.',
   '@lobehub/icons-static-svg (OpenAI, Codex, Gemini, Antigravity) · https://github.com/lobehub/lobe-icons\n\n' +
     readFileSync('win/lobe-license.txt', 'utf8'),
 ]

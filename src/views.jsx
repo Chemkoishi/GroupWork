@@ -290,6 +290,16 @@ export function Message({ m, dm, s, connect, retry, pin, copy, reply, forward, d
             <span>{m.targets.map((id) => '@' + names[id]).join(' ')}</span>
           ) : null}
           {m.forwarded && <span className="origin-label">转发自角色对话</span>}
+          {m.phaseLabel && (
+            <span
+              className={
+                'flow-tag ' +
+                (m.phaseLabel.includes('退回') || m.phaseLabel.includes('返工') ? 'returned' : '')
+              }
+            >
+              {m.phaseLabel}
+            </span>
+          )}
           {original && (
             <button className="origin-label" onClick={original}>
               来自群聊
@@ -351,7 +361,7 @@ export function Message({ m, dm, s, connect, retry, pin, copy, reply, forward, d
                 <MessageSquareQuote />
               </Btn>
             )}
-            {!me && !m.imported && !m.forwarded && !m.fromGroup && (
+            {!me && !m.imported && !m.forwarded && !m.fromGroup && !m.flowId && (
               <Btn title="重新生成" onClick={() => retry(m)}>
                 <RefreshCw />
               </Btn>

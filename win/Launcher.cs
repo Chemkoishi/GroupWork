@@ -6,7 +6,7 @@ using System.Reflection;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("合筌 · GROUP WORK")]
 [assembly: AssemblyProduct("GROUP WORK")]
-[assembly: AssemblyVersion("0.9.1.0")]
+[assembly: AssemblyVersion("0.9.2.0")]
 class Launcher {
     static bool Usable(string path){
         if(!File.Exists(path))return false;
@@ -33,7 +33,7 @@ class Launcher {
         bool check = args.Length == 1 && args[0] == "--check";
         try {
             string root=AppDomain.CurrentDomain.BaseDirectory;
-            foreach (var file in new [] { @"server\main.mjs", @"server\archives.mjs", @"server\native-history.mjs", @"public\index.html", @"public\app.js", @"public\app.css", @"public\import-worker.js", "memory.mjs", "models.mjs", @"server\providers.mjs" })
+            foreach (var file in new [] { @"server\main.mjs", @"server\archives.mjs", @"server\native-history.mjs", @"public\index.html", @"public\app.js", @"public\app.css", @"public\import-worker.js", "memory.mjs", "workflow.mjs", @"server\workflow.mjs", "models.mjs", @"server\providers.mjs" })
                 if(!File.Exists(Path.Combine(root,file)))throw new Exception("缺少程序文件。请先完整解压合筌文件夹，再运行此启动器。");
             var config=new ProcessStartInfo(FindNode(), check ? "--check server/main.mjs" : "server/main.mjs --open");
             config.WorkingDirectory=root;

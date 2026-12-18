@@ -24,6 +24,8 @@ import { Logo, Modal, Btn } from './views.jsx'
 import { presets } from './team.jsx'
 import { busy, ready, status, unique } from './client.js'
 import { branchFor, entry, memberError, nextLabel } from './group-logic.mjs'
+import { automatic } from '../workflow.mjs'
+import { Workflow } from 'lucide-react'
 
 function badgeName(id) {
   const key = provider(id)
@@ -303,7 +305,9 @@ export function GroupTree({ groups, ui, room, go, openThread, manage }) {
           >
             <MessagesSquare size={16} />
             <b className="truncate">{g.title}</b>
-            {g.messages.some(busy) || (!open && children.some((c) => c.messages.some(busy))) ? (
+            {automatic(g.flow) ||
+            g.messages.some(busy) ||
+            (!open && children.some((c) => c.messages.some(busy))) ? (
               <LoaderCircle className="spin" size={14} />
             ) : (
               <small>{g.members.length}</small>
@@ -364,7 +368,7 @@ export function GroupTree({ groups, ui, room, go, openThread, manage }) {
   })
 }
 
-export function BranchBar({ group, room, openThread, manage, go, ui }) {
+export function BranchBar({ group, room, openThread, manage, go, ui, auto }) {
   if (!group) return null
   return (
     <div className="branch-bar">
@@ -405,6 +409,12 @@ export function BranchBar({ group, room, openThread, manage, go, ui }) {
         <UserRoundPlus size={15} />
         添加角色
       </button>
+      {!room.dm && (
+        <button className="auto-launch" onClick={auto}>
+          <Workflow size={15} />
+          自动协作
+        </button>
+      )}
     </div>
   )
 }

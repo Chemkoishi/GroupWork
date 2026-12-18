@@ -43,10 +43,27 @@ import './team.css'
 import './library.css'
 import './models.css'
 import './group.css'
+import { AutoDialog, FlowStrip } from './collaborate.jsx'
+import { unfinished } from '../workflow.mjs'
+import './collaborate.css'
 
 function App() {
-  const { ui, s, update, failure, toast, notify, change, edit, send, retry, stop, persist, importBatch } =
-    useDesk()
+  const {
+    ui,
+    s,
+    update,
+    failure,
+    toast,
+    notify,
+    change,
+    edit,
+    send,
+    retry,
+    stop,
+    persist,
+    importBatch,
+    collaborate,
+  } = useDesk()
   const [visible, showCount] = useState(80)
   const [collapsed, collapse] = useState(innerWidth <= 810),
     [popup, menu] = useState(''),
@@ -57,6 +74,7 @@ function App() {
     [below, indicator] = useState(false),
     [quit, exit] = useState(false)
   const [person, choosePerson] = useState(null)
+  const [isLong, longMode] = useState(false)
   const [configGroup, configure] = useState(null),
     [share, forward] = useState(null)
   const area = useRef(),
@@ -67,6 +85,12 @@ function App() {
   const room = ui?.rooms.find((r) => r.id === ui.active) || ui?.rooms[0],
     running = room?.messages.some(busy)
   const draft = drafts[room?.id] || {}
+  const locked = unfinished(room?.flow)
+  function openAuto(long = false) {
+    menu('')
+    longMode(long)
+    show(locked ? 'progress' : 'auto')
+  }
   const group = room?.dm ? groupParent(ui, room) : room
   const messages = roleFeed(ui, room)
   const threadCount = ui?.rooms.filter((r) => r.groupId === room?.id).length || 0
@@ -107,7 +131,8 @@ function App() {
     const route = () => {
       const route = location.hash.slice(1)
       if (['connect', 'gemini', 'local'].includes(route)) connect(route === 'connect' ? 'chat' : route)
-      else if (['models', 'usage', 'role', 'import', 'memory', 'team'].includes(route)) action(route)
+      else if (['models', 'usage', 'role', 'import', 'memory', 'team', 'auto', 'goal'].includes(route))
+        action(route)
       else return
       history.replaceState(null, '', location.pathname)
     }
@@ -142,6 +167,7 @@ function App() {
   function manage(g, preferred) {
     menu('')
     if (!g) return
+    if (unfinished(g.flow)) return notify('请先完成或终止当前协作，再调整成员。')
     configure({ id: g.id, preferred })
     show('team')
   }
@@ -346,7 +372,15 @@ function App() {
           setOpen={menu}
           edit={() => manage(group)}
         />
-        <BranchBar {...{ group, room, openThread, manage, go, ui }} />
+        <BranchBar {...{ group, room, openThread, manage, go, ui }} auto={() => openAuto(false)} />
+        {!room.dm && room.flow && (
+          <FlowStrip
+            job={room.flow}
+            open={() => show('progress')}
+            control={(action, params) => collaborate(room.id, action, params)}
+            notify={notify}
+          />
+        )}
         {failure && (
           <button className="notice" onClick={() => location.reload()}>
             {failure} <RefreshCw size={14} />
@@ -444,19 +478,47 @@ function App() {
               向 Gemini 附带这次私聊的近期记录和记忆
             </label>
           )}
-          <Composer
-            key={room.id}
-            {...{ room, s, area, draft, notify, connect }}
-            setDraft={patch}
-            send={(p) => {
-              follow.current = true
-              send(room, p)
-            }}
-            busy={running}
-            stop={() => stop(room.id)}
-          />
+          {locked ? (
+            <div className="flow-footer">
+              <span>自动协作期间，补充说明请先暂停任务。</span>
+              <button onClick={() => show('progress')}>查看进度与操作</button>
+            </div>
+          ) : (
+            <Composer
+              auto={openAuto}
+              key={room.id}
+              {...{ room, s, area, draft, notify, connect }}
+              setDraft={patch}
+              send={(p) => {
+                follow.current = true
+                send(room, p)
+              }}
+              busy={running}
+              stop={() => stop(room.id)}
+            />
+          )}
         </div>
       </main>
+      {['auto', 'goal', 'progress'].includes(modal) && (
+        <AutoDialog
+          room={group || groups[0]}
+          ui={ui}
+          s={s}
+          close={close}
+          change={change}
+          long={isLong || modal === 'goal'}
+          detail={modal === 'progress'}
+          draft={room.dm ? {} : draft}
+          call={collaborate}
+          onStart={(g) => {
+            follow.current = true
+            if (room.id === g.id) patch({ text: '', file: null, write: false, target: '' })
+            go(g.id)
+          }}
+          onNew={() => openAuto(false)}
+          notify={notify}
+        />
+      )}
       {modal === 'settings' && (
         <Settings
           initial={tab}
@@ -566,15 +628,17 @@ function App() {
       {['clear', 'delete'].includes(modal) && (
         <Modal title={modal === 'clear' ? '清空消息？' : room.dm ? '删除对话？' : '删除群聊？'} close={close}>
           <p>
-            {running || (modal === 'delete' && busyBelow)
-              ? '请先停止本轮回复。'
-              : modal === 'clear'
-                ? '将清空「' + room.title + '」的全部本地消息，保留会话记忆。此操作无法撤销。'
-                : '将删除「' +
-                  room.title +
-                  '」及其所有本地消息和记忆，' +
-                  (threadCount ? '包括 ' + threadCount + ' 个群内角色对话，' : '') +
-                  '此操作无法撤销。'}
+            {locked
+              ? '请先完成或终止自动协作，再执行此操作。'
+              : running || (modal === 'delete' && busyBelow)
+                ? '请先停止本轮回复。'
+                : modal === 'clear'
+                  ? '将清空「' + room.title + '」的全部本地消息，保留会话记忆。此操作无法撤销。'
+                  : '将删除「' +
+                    room.title +
+                    '」及其所有本地消息和记忆，' +
+                    (threadCount ? '包括 ' + threadCount + ' 个群内角色对话，' : '') +
+                    '此操作无法撤销。'}
           </p>
           <div className="actions">
             <button className="secondary" onClick={close}>
@@ -582,13 +646,16 @@ function App() {
             </button>
             <button
               className="danger"
-              disabled={running || (modal === 'delete' && busyBelow)}
+              disabled={locked || running || (modal === 'delete' && busyBelow)}
               onClick={() => {
                 if (modal === 'delete') change((st) => removeRoom(st, room.id))
                 else
                   edit(room.id, (r) => ({
                     ...r,
                     messages: [],
+                    clearFlow: r.flowSeq || 0,
+                    flowSeq: 0,
+                    flow: undefined,
                     hiddenThrough: r.primaryBranch ? Date.now() : undefined,
                     origin: undefined,
                     missingArchive: false,

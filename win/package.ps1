@@ -11,14 +11,14 @@ $stage = Join-Path $dist ("staging-" + [guid]::NewGuid().ToString('N'))
 $target = Join-Path $stage 'GroupWork'
 New-Item -Path $target -ItemType Directory -Force | Out-Null
 $exe = ([char]0x5408).ToString() + ([char]0x7B4C).ToString() + '.exe'
-foreach ($f in @('start.cmd','shared.mjs','models.mjs','memory.mjs','README.md','THIRD-PARTY.txt',$exe)){
+foreach ($f in @('start.cmd','shared.mjs','models.mjs','memory.mjs','workflow.mjs','README.md','THIRD-PARTY.txt',$exe)){
     Copy-Item -LiteralPath $f -Destination $target
 }
 $files = @{
-    server=@('archives.mjs','chatgpt.mjs','cli.mjs','gemini-apps.mjs','local.mjs','localhost-run.keys','main.mjs','native-history.mjs','phone.mjs','providers.mjs','storage.mjs','tunnel.mjs','usage.mjs')
+    server=@('archives.mjs','chatgpt.mjs','cli.mjs','gemini-apps.mjs','local.mjs','localhost-run.keys','main.mjs','native-history.mjs','phone.mjs','providers.mjs','storage.mjs','tunnel.mjs','usage.mjs','decisions.mjs','flow-prompts.mjs','flow-store.mjs','workflow.mjs')
     public=@('index.html','logo.svg','app.js','app.css','import-worker.js','chat.svg','codex.svg','agy.svg','gemini.svg','antigravity.svg')
     examples=@('models.json','config.toml','.env.example')
-    docs=@('group-chat.png','group-roles.png','models.png')
+    docs=@('group-chat.png','group-roles.png','models.png','workflow.png','acceptance.png')
     win=@('install-agy.ps1','install-cloudflared.ps1')
 }
 foreach ($dir in $files.Keys){

@@ -13,6 +13,7 @@ import { Ledger, limits } from './usage.mjs'
 import { hydrate, saveSnapshot } from './archives.mjs'
 import { visibleProfiles, combineProfiles, runProvider, localModels } from './providers.mjs'
 import { apiId, withModels } from '../models.mjs'
+import { createFlowService, mergeFlowSave } from './flow-store.mjs'
 
 ensureData()
 const desired = Number(option('PORT') || 18763)
@@ -83,6 +84,59 @@ const persist = (next) => {
 const need = (bool, msg) => {
   if (!bool) throw Error(msg)
 }
+const flowService = createFlowService({
+  readState: () => snapshot,
+  writeState: (value) => {
+    snapshot = value
+  },
+  state: () => ({
+    cfg: { ...cfg, workspace: location().workspace },
+    profiles: profiles(),
+    chat: gpt.status(),
+    cli,
+  }),
+  invoke: async ({ job, member, order, callId, signal }) => {
+    const id = member.provider
+    const profile = apiId(id) ? gpt.vault.profiles?.find((p) => p.id === id) : null
+    need(sessions.size < 9, '同时执行的请求过多，暂停后可继续。')
+    if (order.write)
+      need(
+        job.workspace &&
+          job.workspace === location().workspace &&
+          ![...sessions.values()].some((x) => x.write),
+        '当前项目不可写或已有编辑任务。',
+      )
+    const timeout = AbortSignal.timeout(610000)
+    const combined = AbortSignal.any([signal, timeout])
+    sessions.set(callId, { id, flow: job.id, write: order.write })
+    try {
+      const send = () => {}
+      let result
+      if (profile) result = await runProvider(profile, order.instructions, order.input, combined, send)
+      else if (id === 'chat') result = await gpt.run(cfg, order.instructions, order.input, combined, send)
+      else if (id === 'codex' || id === 'agy')
+        result = await runCLI(
+          id,
+          { ...cfg, workspace: job.workspace, agyModel: cfg.agyModel || models[0]?.id },
+          order,
+          combined,
+          send,
+        )
+      else throw Error('此成员不支持自动协作。')
+      try {
+        ledger.add(id, member.id, result)
+      } catch {
+        console.error('无法记录调用用量。')
+      }
+      return result
+    } catch (e) {
+      if (timeout.aborted) throw Error('本次调用超时，请核对进展后恢复。')
+      throw e
+    } finally {
+      sessions.delete(callId)
+    }
+  },
+})
 const str = (value, max = 180) => {
   need(typeof value === 'string' && value.length <= max, '字段格式或长度不正确。')
   return value.trim()
@@ -142,6 +196,7 @@ async function run(body, res) {
   need(sessions.size < 9, '同时执行的任务过多。')
   const write = body.write === true
   if (write) {
+    need(!flowService.writing(), '协作任务已占用项目编辑权限。')
     need(
       id === 'codex' && location().workspace && body.project === location().workspace,
       '需要先指定项目并确认编辑。',
@@ -256,7 +311,7 @@ async function handler(req, res) {
     path = url.pathname,
     asset = path.slice(1)
   if (req.method === 'GET') {
-    if (path === '/health') return reply(res, { app: 'groupwork', version: '0.9.1', active: sessions.size })
+    if (path === '/health') return reply(res, { app: 'groupwork', version: '0.9.2', active: sessions.size })
     if (path === '/auth/callback') {
       let ok = true
       try {
@@ -299,7 +354,7 @@ async function handler(req, res) {
   switch (path) {
     case '/api/start': {
       check(false)
-      const session = hydrate(snapshot)
+      const { flows, ...session } = hydrate(snapshot)
       return reply(res, { ...session, ui: withModels(session.ui, profiles()), ...settings() })
     }
     case '/api/import-list': {
@@ -310,6 +365,23 @@ async function handler(req, res) {
     case '/api/import-read': {
       const { nativeMessages } = await import('./native-history.mjs')
       return reply(res, { rows: nativeMessages(b.source, b.id) })
+    }
+    case '/api/flow-state':
+      return reply(res, { updates: flowService.changes(b.since) })
+    case '/api/flow-start':
+    case '/api/flow-control': {
+      if (path === '/api/flow-start' || b.action === 'resume') {
+        await check(false)
+        const write = path === '/api/flow-start' ? b.write : snapshot.flows?.[b.roomId]?.write
+        if (write)
+          need(
+            !flowService.writing() && ![...sessions.values()].some((x) => x.write),
+            '已有任务占用写入权限。',
+          )
+      }
+      if (path === '/api/flow-start') flowService.start(b)
+      else flowService.control(b)
+      return reply(res, { updates: flowService.changes(b.since) })
     }
     case '/api/status':
       return reply(res, settings())
@@ -390,7 +462,8 @@ async function handler(req, res) {
         '无效会话。',
       )
       need(groupInvariant(b.ui), '群聊和角色的关联不一致，请重新加载。')
-      snapshot = saveSnapshot(snapshot, b.ui)
+      const merged = mergeFlowSave(snapshot, b.ui)
+      snapshot = saveSnapshot({ ...snapshot, flows: merged.flows }, merged.ui)
       return reply(res, { revision: snapshot.revision })
     }
     case '/api/config':
@@ -416,7 +489,9 @@ async function handler(req, res) {
       gpt.pending = null
       break
     case '/api/logout':
-      for (const s of sessions.values()) if (s.id === 'chat') s.ctrl.abort()
+      if ([...sessions.values()].some((s) => s.flow && s.id === 'chat'))
+        throw Error('请先暂停使用 ChatGPT 的自动协作。')
+      for (const s of sessions.values()) if (s.id === 'chat') s.ctrl?.abort()
       await gpt.disconnect()
       persist({ ...cfg, planModel: '' })
       break
@@ -429,10 +504,10 @@ async function handler(req, res) {
     case '/api/run':
       return run(b, res)
     case '/api/stop':
-      sessions.get(b.job)?.ctrl.abort()
+      sessions.get(b.job)?.ctrl?.abort()
       return reply(res, { ok: true })
     case '/api/exit':
-      need(!sessions.size, '请先停止正在生成的回复。')
+      need(!sessions.size && !flowService.active(), '请先暂停自动协作或停止正在生成的回复。')
       relay.close()
       reply(res, { ok: true })
       setTimeout(() => process.exit(0), 300)
@@ -479,7 +554,15 @@ server.on('listening', () => {
   check(false)
   if (process.argv.includes('--open')) external(origin, true)
   setInterval(() => {
-    if (option('KEEP_ALIVE') || sessions.size || gpt.status().pending || relay.channel || relay.ctrl) return
+    if (
+      option('KEEP_ALIVE') ||
+      sessions.size ||
+      flowService.active() ||
+      gpt.status().pending ||
+      relay.channel ||
+      relay.ctrl
+    )
+      return
     if (Date.now() - lastSeen > (active ? 900000 : 14400000)) process.exit(0)
   }, 60000).unref()
 })
@@ -487,6 +570,7 @@ listen()
 process.once('exit', () => relay.close())
 for (const sig of ['SIGTERM', 'SIGINT'])
   process.once(sig, () => {
+    flowService.pauseAll()
     relay.close()
     process.exit(0)
   })

@@ -79,7 +79,7 @@ function codex() {
         else reject(Error())
       }
     })
-    send('initialize', 1, { clientInfo: { name: 'groupwork', title: 'GROUP WORK', version: '0.9.1' } })
+    send('initialize', 1, { clientInfo: { name: 'groupwork', title: 'GROUP WORK', version: '0.9.2' } })
   })
 }
 async function agy() {

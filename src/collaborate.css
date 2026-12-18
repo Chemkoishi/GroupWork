@@ -1,0 +1,455 @@
+.auto-launch {
+  background: #e4f4ee;
+  border: 1px solid #cee8dd;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: 9px;
+  color: #136e61;
+  font-size: 12.5px;
+  font-weight: 560;
+}
+.auto-launch:hover {
+  background: #d7efe5;
+}
+.flow-strip,
+.strip-content,
+.strip-action,
+.flow-line,
+.flow-process,
+.flow-process span,
+.flow-footer,
+.limit-row,
+.quick-flow,
+.running-now,
+.read-note,
+.flow-summary summary,
+.assignment-grid label,
+.flow-modes button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.flow-strip {
+  background: #f3f9f7;
+  border-bottom: 1px solid #e5efea;
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 6px clamp(18px, 2.2vw, 38px);
+  font-size: 12px;
+  color: #175f51;
+}
+.flow-strip.blocked,
+.flow-strip.limited {
+  background: #fff7e9;
+  color: #905621;
+}
+.flow-strip.paused,
+.flow-strip.cancelled {
+  background: #f6f7f7;
+  color: #63736c;
+}
+.strip-content {
+  justify-content: flex-start;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.strip-content strong {
+  font-size: 12.5px;
+  font-weight: 570;
+}
+.strip-content > span {
+  color: #6a7771;
+  flex: 1;
+}
+.strip-action {
+  color: inherit;
+  padding: 5px 8px;
+  border-radius: 7px;
+  gap: 4px;
+}
+.strip-action:hover {
+  background: #ffffffc9;
+}
+.flow-tag,
+.team-tag {
+  border-radius: 6px;
+  background: #eef5fc;
+  font-size: 11.5px;
+  color: #466795;
+  padding: 2px 7px;
+  display: inline-block;
+}
+.team-tag {
+  margin: 3px 6px 5px 0;
+}
+.flow-tag.returned,
+.batch-panel .returned {
+  color: #a15727;
+  background: #fdf1e4;
+}
+.flow-footer {
+  justify-content: center;
+  background: #f7faf8;
+  border: 1px solid #e2ebe6;
+  margin: 4px auto 21px;
+  max-width: var(--measure);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #66756f;
+}
+.flow-footer button,
+.flow-line button {
+  color: var(--forest);
+  font-size: 13px;
+  font-weight: 520;
+}
+.flow-window {
+  width: min(675px, 95vw);
+  overflow: hidden;
+}
+.flow-window .dialog-content,
+.flow-window form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.flow-window .dialog-content {
+  max-height: 92vh;
+  max-height: 92dvh;
+  padding-bottom: 16px;
+}
+.flow-window .mod-head {
+  margin-bottom: 11px;
+  flex-shrink: 0;
+}
+.flow-window h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 3px 1px;
+  min-height: 0;
+}
+.flow-window .actions {
+  flex-shrink: 0;
+  border-top: 1px solid var(--edge);
+  margin-top: 9px;
+  padding-top: 14px;
+}
+.flow-window .seg {
+  margin: 0 0 9px;
+}
+.flow-modes button {
+  font-weight: 550;
+}
+.flow-process {
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 4px;
+  font-size: 12px;
+  color: #327866;
+  flex-wrap: wrap;
+}
+.flow-process span {
+  gap: 6px;
+}
+.flow-process svg {
+  color: #99b7b0;
+}
+.flow-window .fieldname {
+  font-size: 13px;
+  margin: 10px 0 12px;
+}
+.flow-window textarea.field {
+  resize: vertical;
+  min-height: 57px;
+  max-height: 190px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.flow-line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  padding-top: 4px;
+}
+.flow-line b {
+  font-weight: 600;
+}
+.assignment-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 9px 0;
+}
+.assignment-grid label {
+  padding: 8px 10px;
+  border: 1px solid #e3eae6;
+  border-radius: 10px;
+  min-width: 0;
+}
+.assignment-grid label > span {
+  font-size: 13px;
+  font-weight: 550;
+  flex: 1;
+}
+.assignment-grid small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.assignment-grid select,
+.quick-flow select,
+.flow-budgets input,
+.limit-row input {
+  font-size: 12.5px;
+  color: #265d50;
+  background: #f3f7f5;
+  outline-color: #70c4ab;
+  border-radius: 7px;
+  border: 1px solid #e1ebe6;
+  padding: 6px 7px;
+}
+.assignment-grid select:disabled {
+  color: #82928e;
+}
+.quick-flow {
+  justify-content: space-between;
+  background: #edf7f2;
+  border-radius: 11px;
+  padding: 10px;
+  margin: 9px 0;
+  min-width: 0;
+}
+.quick-flow select {
+  flex: 1;
+  background: white;
+  min-width: 0;
+  font-size: 13px;
+}
+.quick-flow p {
+  margin: 0;
+}
+.flow-window p.duty-error {
+  font-size: 12.5px;
+  color: #91632f;
+  margin: 3px 0 9px;
+}
+.flow-budgets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+.flow-budgets label {
+  flex: 1;
+  color: #62716a;
+  font-size: 12px;
+  min-width: 95px;
+}
+.flow-budgets input {
+  margin-top: 4px;
+  background: #fff;
+  color: var(--text);
+  width: 100%;
+  font-size: 13.5px;
+  border-color: #d9e3df;
+}
+.flow-window p.read-note,
+.flow-window .tick {
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+  margin: 10px 0 5px;
+  line-height: 1.6;
+}
+.flow-window p.flow-notice {
+  font-size: 12px;
+  color: #76877e;
+  margin: 6px 0 2px;
+  line-height: 1.65;
+}
+.flow-window .flow-stop {
+  color: #ae4b3f;
+  margin-right: auto;
+  font-size: 13px;
+}
+.flow-window .import-warning {
+  margin: 8px 0 0;
+  flex-shrink: 0;
+}
+.flow-summary {
+  border: 1px solid #d8eae1;
+  background: #f3f9f6;
+  border-radius: 12px;
+  padding: 11px 14px;
+  margin: 0 0 14px;
+}
+.flow-summary .flow-line {
+  color: var(--forest);
+}
+.flow-summary summary {
+  color: #376f60;
+  font-size: 12.5px;
+  cursor: pointer;
+  display: list-item;
+}
+.flow-summary p {
+  font-size: 13px;
+  margin: 5px 0;
+}
+.goal-quote,
+.flow-problem {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.goal-quote {
+  margin: 9px 0;
+  font-size: 14px;
+  max-height: 125px;
+  overflow: auto;
+}
+.flow-window .flow-problem {
+  background: #fff4e6;
+  color: #8a5027;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.running-now,
+.limit-row {
+  font-size: 13px;
+  gap: 8px;
+  color: #436e62;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.limit-row input {
+  width: 95px;
+}
+.round-panel {
+  border: 1px solid #e2e9e5;
+  border-radius: 12px;
+  margin: 10px 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.round-panel summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.round-panel summary em {
+  display: inline-block;
+  margin-left: 10px;
+  font-weight: 500;
+  font-style: normal;
+  font-size: 11px;
+  color: var(--forest);
+  background: #ebf6f0;
+  border-radius: 6px;
+  padding: 2px 7px;
+}
+.round-panel p {
+  font-size: 13px;
+  margin: 9px 0;
+  overflow-wrap: anywhere;
+  color: #5a6862;
+  white-space: pre-wrap;
+}
+.round-panel p b {
+  color: #30483d;
+  font-weight: 560;
+}
+.round-panel p small {
+  display: block;
+  color: #7a8983;
+  margin: 1px 0;
+}
+.batch-panel {
+  padding: 10px 0 0;
+  margin: 10px 0 0;
+  border-top: 1px solid var(--edge);
+}
+.batch-panel > b {
+  margin-right: 10px;
+}
+.batch-panel strong {
+  font-size: 12px;
+  font-weight: 530;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.batch-panel .passed {
+  color: #1d775c;
+  background: #e8f5ef;
+}
+@media (max-width: 670px) {
+  .branch-bar {
+    gap: 3px;
+  }
+  .auto-launch {
+    padding: 5px 7px;
+    gap: 3px;
+    font-size: 12px;
+  }
+  .flow-strip {
+    padding-inline: 11px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .strip-content > span {
+    display: none;
+  }
+  .strip-content strong {
+    white-space: normal;
+    font-size: 12px;
+  }
+  .strip-action {
+    padding-inline: 4px;
+  }
+  .flow-footer {
+    font-size: 12px;
+    padding: 10px;
+    margin-bottom: 11px;
+  }
+  .flow-process,
+  .flow-process span {
+    gap: 2px;
+    font-size: 10.5px;
+  }
+  .flow-window .actions {
+    gap: 6px;
+  }
+  .flow-window .actions button {
+    padding-inline: 10px;
+  }
+  .assignment-grid {
+    grid-template-columns: 1fr;
+  }
+  .quick-flow button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .flow-window .actions small {
+    white-space: normal;
+  }
+  .flow-budgets label {
+    min-width: calc(50% - 6px);
+  }
+  .flow-window .tick {
+    display: block;
+  }
+  .flow-window .tick input {
+    vertical-align: middle;
+  }
+}

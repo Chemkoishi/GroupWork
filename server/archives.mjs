@@ -50,7 +50,7 @@ export function saveSnapshot(snapshot, ui) {
       messages: r.messages.filter((m) => !m.imported),
     }
   })
-  const result = { ui: { ...ui, rooms }, revision: snapshot.revision + 1 }
+  const result = { ui: { ...ui, rooms }, revision: snapshot.revision + 1, flows: snapshot.flows || {} }
   const state = JSON.stringify(result)
   if (Buffer.byteLength(state) > 31 * 1024 * 1024) throw Error('会话主文件过大，请先导出并清理部分会话。')
   const saved = []

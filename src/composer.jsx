@@ -27,7 +27,7 @@ import { Logo, Btn, Anchor } from './views.jsx'
 import { people, names, mentions, provider, parseMentions, roster } from '../shared.mjs'
 import { ready, status, useURL } from './client.js'
 
-export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, connect, area }) {
+export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, connect, area, auto }) {
   const { text = '', target = '', mode = 'parallel', file, write = false } = draft
   const [menu, show] = useState(''),
     box = useRef(),
@@ -165,6 +165,28 @@ export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, c
                     {mode === m && <Check />}
                   </button>
                 ))}
+                <button
+                  onClick={() => {
+                    show('')
+                    auto(false)
+                  }}
+                >
+                  <div>
+                    <b>自动协作</b>
+                    <small>拆解、执行、独立评审与验收</small>
+                  </div>
+                </button>
+                <button
+                  onClick={() => {
+                    show('')
+                    auto(true)
+                  }}
+                >
+                  <div>
+                    <b>长期目标</b>
+                    <small>总控验收后逐轮推进</small>
+                  </div>
+                </button>
               </div>
             )}
           </div>

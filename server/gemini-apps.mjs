@@ -238,7 +238,7 @@ export class Relay {
       return reply({
         protocolVersion: ['2025-03-26', '2025-06-18', '2025-11-25'].includes(v) ? v : '2025-11-25',
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'GROUP WORK', version: '0.9.1' },
+        serverInfo: { name: 'GROUP WORK', version: '0.9.2' },
       })
     }
     if (method === 'ping') return reply({})

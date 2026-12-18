@@ -46,6 +46,7 @@ const excerpt = (m) =>
       }
     : fresh()
 export function MemoryDesk({ room, ui, s, close, extra, commit, go, prompt }) {
+  const [openedAt] = useState(room.flowSeq || 0)
   const [tab, choose] = useState('room'),
     [items, local] = useState(roomNotes(room)),
     [books, store] = useState(ui.books || [])
@@ -137,7 +138,10 @@ export function MemoryDesk({ room, ui, s, close, extra, commit, go, prompt }) {
       warn('编辑内容不能为空。如需移除，请归档该条目。')
       return
     }
-    commit({ notes: nodes, books: library, bookId, focusedMemory })
+    const received = (room.notes || []).filter(
+      (n) => n.flowSeq > openedAt && !nodes.some((other) => other.id === n.id),
+    )
+    commit({ notes: [...received, ...nodes], books: library, bookId, focusedMemory })
   }
   function createBook() {
     const label = title.trim()
