@@ -1,0 +1,367 @@
+dialog {
+  width: min(490px, 94vw);
+  border: 1px solid #e9eeea;
+  padding: 0;
+  max-height: 92dvh;
+  border-radius: 20px;
+  color: var(--ink);
+  box-shadow:
+    0 26px 90px #17332929,
+    0 4px 11px #17251f08;
+}
+dialog::backdrop {
+  background: #172d2738;
+  backdrop-filter: blur(3px);
+}
+.dialog-content {
+  padding: 22px 24px 23px;
+}
+.mod-head,
+.line,
+.actions,
+.tabs,
+.seg,
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mod-head {
+  justify-content: space-between;
+  margin-bottom: 19px;
+}
+.mod-head h2 {
+  font-size: 18px;
+  font-weight: 640;
+}
+.mod-head button.icon {
+  margin-right: -5px;
+}
+.dialog-content p {
+  color: var(--weak);
+  font-size: 13.5px;
+  line-height: 1.8;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.dialog-content p.tip {
+  font-size: 12px;
+}
+.fieldname {
+  display: block;
+  font-weight: 550;
+  margin: 16px 0 8px;
+  font-size: 13px;
+  color: #33433c;
+}
+.field,
+.search-box {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  outline: none;
+  border: 1px solid #dbe2de;
+  line-height: 1.55;
+  margin-top: 7px;
+  background: white;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+.field:focus,
+.search-box:focus-within {
+  border-color: #74b8a7;
+  box-shadow: 0 0 0 3px #177b650b;
+}
+textarea.field {
+  resize: vertical;
+  vertical-align: middle;
+  min-height: 80px;
+  max-height: 42vh;
+  line-height: 1.74;
+}
+textarea.memory {
+  height: 220px;
+}
+.actions {
+  margin-top: 23px;
+  justify-content: flex-end;
+}
+.actions > small,
+.actions > a {
+  margin-right: auto;
+}
+.primary,
+.secondary,
+.danger,
+.sign {
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 550;
+  min-height: 37px;
+}
+.primary,
+.danger {
+  color: white;
+  background: var(--green);
+}
+.danger {
+  background: var(--danger);
+}
+.secondary {
+  border: 1px solid #dce3df;
+}
+.secondary:hover,
+.choose-row:hover,
+.results button:hover {
+  background: var(--wash);
+}
+.sign {
+  background: #181818;
+  color: #fff;
+  font-size: 14px;
+  gap: 10px;
+}
+.sign > img {
+  filter: invert(100%);
+}
+.choose-row {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  width: 100%;
+}
+.choose-row b {
+  font-size: 14.5px;
+  font-weight: 550;
+}
+.choose-row span {
+  font-size: 12px;
+  color: #8b9791;
+}
+.choose-row .check {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  width: 21px;
+  height: 21px;
+  border: 1px solid #d3dcd7;
+}
+.choose-row .yes {
+  background: var(--green);
+  color: #fff;
+  border-color: transparent;
+}
+.search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  background: none;
+}
+.results {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-top: 14px;
+}
+.results button {
+  text-align: left;
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  border-radius: 10px;
+  gap: 12px;
+  padding: 12px;
+}
+.results button div {
+  overflow: hidden;
+}
+.results b {
+  font-weight: 550;
+}
+.results p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  font-size: 12.5px;
+}
+.results button > svg:last-child {
+  margin-left: auto;
+}
+.popup {
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  top: calc(100% + 7px);
+  min-width: 182px;
+  border: 1px solid var(--edge);
+  background: #fff;
+  padding: 6px;
+  box-shadow:
+    0 7px 35px #1c3e3214,
+    0 1px 4px #00000008;
+  border-radius: 14px;
+}
+.popup button {
+  padding: 9px 12px;
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: 9px;
+  font-size: 13px;
+  text-align: left;
+}
+.popup h4 {
+  font-size: 12px;
+  color: #808d88;
+  font-weight: 500;
+  margin: 8px 12px;
+}
+.popup button:hover,
+.tabs button:hover {
+  background: var(--wash);
+}
+.popup button > svg {
+  width: 16px;
+  height: 16px;
+}
+.popup .red {
+  color: var(--danger);
+}
+.popup small,
+.mode-list svg {
+  margin-left: auto;
+}
+.members-pop {
+  width: 228px;
+  right: 32px;
+}
+dialog.settings {
+  width: min(560px, 94vw);
+  overflow: visible;
+}
+.settings .dialog-content {
+  max-height: 91dvh;
+  display: flex;
+  flex-direction: column;
+}
+.settings .mod-head {
+  margin-bottom: 12px;
+}
+.tabs {
+  gap: 4px;
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 11px;
+}
+.tabs button {
+  height: 36px;
+  border-radius: 9px;
+  flex: 1;
+  font-size: 13px;
+  gap: 7px;
+}
+.tabs .chosen {
+  background: var(--mint);
+  color: var(--forest);
+  font-weight: 580;
+}
+.settings-main {
+  padding: 16px 5px 3px 1px;
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+}
+.settings-main h3 {
+  font-size: 14px;
+  font-weight: 580;
+  margin-bottom: 6px;
+}
+.settings-main h3:not(:first-child) {
+  margin-top: 20px;
+}
+.settings-main p {
+  font-size: 13px;
+}
+.settings .actions {
+  margin-top: 13px;
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+}
+.seg {
+  border-radius: 10px;
+  padding: 3px;
+  background: #f0f3f2;
+  gap: 5px;
+  margin: 0 0 13px;
+}
+.seg button {
+  border-radius: 8px;
+  flex: 1;
+  height: 33px;
+  font-size: 13px;
+  color: #66756f;
+}
+.seg .on {
+  background: white;
+  box-shadow: 0 1px 4px #0e242417;
+  color: #212a26;
+  font-weight: 570;
+}
+.line {
+  font-size: 12.5px;
+  gap: 15px;
+  color: #63716b;
+}
+.line > button.link:last-child {
+  margin-left: auto;
+}
+.line.login {
+  margin: 14px 0;
+}
+.line.under {
+  margin-top: 12px;
+  justify-content: space-between;
+}
+.line.ok {
+  color: var(--green);
+  gap: 5px;
+}
+.line.cli-line {
+  font-size: 14px;
+  gap: 8px;
+  margin: 4px 0 14px;
+  color: var(--ink);
+}
+.subtle {
+  color: #92a09a;
+  font-size: 12px;
+}
+.badge {
+  font-size: 12px;
+  margin-left: auto;
+  color: #925828;
+  padding: 4px 9px;
+  border-radius: 9px;
+  background: #fff5eb;
+}
+.badge.online {
+  background: var(--mint);
+  color: var(--forest);
+}
+.settings .warning {
+  font-size: 12.5px;
+  color: #a7622d;
+}
+.path {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: #f3f7f5;
+  color: #456659;
+  margin-bottom: 10px;
+}

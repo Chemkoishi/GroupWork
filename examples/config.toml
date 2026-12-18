@@ -1,0 +1,6 @@
+model = "local-model"
+model_provider = "local"
+[model_providers.local]
+name = "本机接口"
+base_url = "http://127.0.0.1:1234/v1"
+wire_api = "chat"

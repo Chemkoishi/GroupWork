@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "name": "本机对话",
+      "protocol": "openai",
+      "baseURL": "http://127.0.0.1:11434/v1",
+      "model": "qwen3:8b",
+      "stream": true
+    },
+    {
+      "name": "GPT 对话",
+      "protocol": "responses",
+      "baseURL": "https://api.openai.com/v1",
+      "model": "chat-latest",
+      "useEnv": true,
+      "stream": true
+    },
+    {
+      "name": "自定义模型",
+      "protocol": "openai",
+      "baseURL": "https://example.org/v1",
+      "model": "replace-with-model-id",
+      "enabled": false
+    }
+  ]
+}
