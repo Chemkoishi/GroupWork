@@ -64,8 +64,8 @@ export function MemoryDesk({ room, ui, s, close, extra, commit, go, prompt }) {
   const targets = ui.rooms.filter((r) => r.id !== room.id && r.bookId === bookId && bookId)
   const current = tab === 'book' ? book?.items || [] : items
   const preview = useMemo(
-    () => memoryFor({ books }, { ...room, notes: items, bookId, focusedMemory }, test),
-    [books, room, items, bookId, test, focusedMemory],
+    () => memoryFor({ books, rooms: ui.rooms }, { ...room, notes: items, bookId, focusedMemory }, test),
+    [books, room, ui.rooms, items, bookId, test, focusedMemory],
   )
   const candidates = useMemo(
     () => (tab === 'suggest' ? suggestions(room.messages, [...items, ...(book?.items || [])]) : []),
@@ -180,7 +180,11 @@ export function MemoryDesk({ room, ui, s, close, extra, commit, go, prompt }) {
       <div className="notes-body">
         {tab === 'room' && (
           <p className="note-guide">
-            {room.dm ? '只供本次私聊使用。' : '群内所有角色共用这些记忆。'}
+            {room.primaryBranch
+              ? '这里的条目仅用于本角色的主对话。发送时也会参考其所在群的有效记忆。'
+              : room.dm
+                ? '只供本次私聊使用。'
+                : '群内所有角色共用这些记忆。'}
             {book ? '已关联共享本「' + book.title + '」。' : '其他会话不会自动收到这些内容。'}
           </p>
         )}

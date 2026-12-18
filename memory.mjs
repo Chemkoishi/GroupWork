@@ -21,7 +21,14 @@ export function roomNotes(room) {
 }
 export const linked = (ui, r) => (ui.books || []).find((b) => b.id === r.bookId)
 export function notePool(ui, r) {
-  return [...roomNotes(r), ...(linked(ui, r)?.items || []).map((n) => ({ ...n, shared: true }))]
+  const parent =
+    r.primaryBranch && ui.rooms?.find((g) => g.id === r.groupId && !g.dm && g.members.includes(r.members[0]))
+  const inherited = parent
+    ? [...roomNotes(parent), ...(parent.bookId !== r.bookId ? linked(ui, parent)?.items || [] : [])].map(
+        (n) => ({ ...n, shared: true }),
+      )
+    : []
+  return [...roomNotes(r), ...(linked(ui, r)?.items || []).map((n) => ({ ...n, shared: true })), ...inherited]
 }
 export const activeNotes = (ui, r) => notePool(ui, r).filter((n) => !n.archived && n.text?.trim())
 export function updateNote(item, next) {

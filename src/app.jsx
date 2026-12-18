@@ -22,13 +22,15 @@ import {
   ChevronRight,
   LoaderCircle,
 } from 'lucide-react'
-import { ids, people, names, makeRoom, provider } from '../shared.mjs'
+import { ids, people, names, makeRoom, provider, groupParent, roleFeed } from '../shared.mjs'
 import { UserRoundPlus, ChartNoAxesColumn, Cloud, Import as ImportIcon, History, Boxes } from 'lucide-react'
 import { apiId, withModels } from '../models.mjs'
 import { ModelManager } from './models.jsx'
 import { Threads, RoleEditor, NameChat, Usage } from './team.jsx'
 import { api, ready, status, count, unique, busy, useURL } from './client.js'
-import { Logo, Btn, Anchor, Modal, GroupEdit, SearchBox, Welcome, Header, Message } from './views.jsx'
+import { Logo, Btn, Anchor, Modal, SearchBox, Welcome, Header, Message } from './views.jsx'
+import { GroupTree, BranchBar, TeamEditor, ForwardDialog } from './group.jsx'
+import { newBranch, removeRoom, forwardAnswer, saveTeam, scopeOf } from './group-logic.mjs'
 import { MemoryDesk } from './memory.jsx'
 import { ImportDialog } from './import.jsx'
 import { activeNotes } from '../memory.mjs'
@@ -40,6 +42,7 @@ import './responsive.css'
 import './team.css'
 import './library.css'
 import './models.css'
+import './group.css'
 
 function App() {
   const { ui, s, update, failure, toast, notify, change, edit, send, retry, stop, persist, importBatch } =
@@ -54,6 +57,8 @@ function App() {
     [below, indicator] = useState(false),
     [quit, exit] = useState(false)
   const [person, choosePerson] = useState(null)
+  const [configGroup, configure] = useState(null),
+    [share, forward] = useState(null)
   const area = useRef(),
     list = useRef(),
     follow = useRef(true),
@@ -62,6 +67,10 @@ function App() {
   const room = ui?.rooms.find((r) => r.id === ui.active) || ui?.rooms[0],
     running = room?.messages.some(busy)
   const draft = drafts[room?.id] || {}
+  const group = room?.dm ? groupParent(ui, room) : room
+  const messages = roleFeed(ui, room)
+  const threadCount = ui?.rooms.filter((r) => r.groupId === room?.id).length || 0
+  const busyBelow = ui?.rooms.some((r) => r.groupId === room?.id && r.messages.some(busy))
   function patch(d) {
     setDrafts((prev) => ({ ...prev, [room.id]: { ...prev[room.id], ...d } }))
   }
@@ -69,13 +78,15 @@ function App() {
     show('')
     pin('')
     menu('')
+    configure(null)
+    forward(null)
   }
   function connect(id) {
     setTab(provider(id))
     show(apiId(provider(id)) ? 'models' : 'settings')
   }
   function newChat(id) {
-    const n = ui.rooms.filter((r) => r.dm && r.members[0] === id).length + 1
+    const n = ui.rooms.filter((r) => r.dm && !r.groupId && r.members[0] === id).length + 1
     const other = makeRoom(unique(), names[id] + ' · 对话 ' + n, [id], true)
     change((st) => ({ ...st, active: other.id, rooms: [other, ...st.rooms] }))
     follow.current = true
@@ -84,9 +95,11 @@ function App() {
   }
   function action(key) {
     if (key === 'more-chat') {
-      newChat(room.members[0])
+      if (room.groupId) openThread(group, room.members[0], true)
+      else newChat(room.members[0])
       return
     }
+    if (key === 'edit' || key === 'group-role') return manage(group)
     if (key === 'role') choosePerson(null)
     show(key)
   }
@@ -94,7 +107,7 @@ function App() {
     const route = () => {
       const route = location.hash.slice(1)
       if (['connect', 'gemini', 'local'].includes(route)) connect(route === 'connect' ? 'chat' : route)
-      else if (['models', 'usage', 'role', 'import', 'memory'].includes(route)) action(route)
+      else if (['models', 'usage', 'role', 'import', 'memory', 'team'].includes(route)) action(route)
       else return
       history.replaceState(null, '', location.pathname)
     }
@@ -108,7 +121,9 @@ function App() {
     follow.current = !mid
     const target = ui.rooms.find((r) => r.id === id)
     showCount(
-      mid ? Math.max(80, target.messages.length - target.messages.findIndex((m) => m.id === mid) + 10) : 80,
+      mid
+        ? Math.max(80, roleFeed(ui, target).length - roleFeed(ui, target).findIndex((m) => m.id === mid) + 10)
+        : 80,
     )
     jump.current = mid
     change((state) => ({ ...state, active: id }))
@@ -124,18 +139,31 @@ function App() {
     area.current.focus()
     requestAnimationFrame(() => area.current.setSelectionRange(text.length, text.length))
   }
-  function saveGroup(title, members) {
-    if (modal === 'new') {
-      const r = makeRoom(unique(), title || '新群聊 ' + (ui.rooms.filter((r) => !r.dm).length + 1), members)
-      follow.current = true
-      change((st) => ({ ...st, active: r.id, rooms: [r, ...st.rooms] }))
-      setFold({ ...fold, groups: false })
-      if (innerWidth <= 810) collapse(true)
-    } else {
-      if (running) return notify('请先停止当前回复。')
-      edit(room.id, (r) => ({ ...r, title: title || r.title, members }))
-      patch({ target: '', write: false })
-    }
+  function manage(g, preferred) {
+    menu('')
+    if (!g) return
+    configure({ id: g.id, preferred })
+    show('team')
+  }
+  function openThread(g, who, fresh = false) {
+    if (!g?.members.includes(who)) return
+    follow.current = true
+    showCount(80)
+    change((st) => newBranch(st, g.id, who, fresh))
+    if (innerWidth <= 810) collapse(true)
+    close()
+  }
+  async function saveGroup(record) {
+    if (record.id && ui.rooms.some((r) => scopeOf(r) === record.id && r.messages.some(busy)))
+      throw Error('这组对话正在生成，请等待结束或先停止回复。')
+    follow.current = true
+    showCount(80)
+    const ok = await change((st) => saveTeam(st, record))
+    if (!ok) throw Error('保存失败，请刷新后重试。')
+    if (record.id)
+      setDrafts((all) => ({ ...all, [record.id]: { ...all[record.id], target: '', write: false } }))
+    setFold((old) => ({ ...old, groups: false }))
+    if (innerWidth <= 810) collapse(true)
     close()
   }
   async function copy(text) {
@@ -158,7 +186,7 @@ function App() {
       el.scrollTop = el.scrollHeight
       indicator(false)
     }
-  }, [room?.id, room?.messages])
+  }, [room?.id, room?.messages, group?.messages])
   useEffect(() => {
     const listener = (e) => {
       if (e.key === 'Escape') {
@@ -262,22 +290,7 @@ function App() {
             </div>
             <nav>
               {section('groups', '群聊')}
-              {!fold.groups &&
-                groups.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => go(r.id)}
-                    className={'nav-row ' + (r.id === room.id ? 'selected' : '')}
-                  >
-                    <MessagesSquare size={18} />
-                    <span className="truncate">{r.title}</span>
-                    {r.messages.some(busy) ? (
-                      <LoaderCircle className="spin" size={15} />
-                    ) : (
-                      <small>{r.members.length}</small>
-                    )}
-                  </button>
-                ))}
+              {!fold.groups && <GroupTree {...{ groups, ui, room, go, openThread, manage }} />}
               {!fold.groups && !groups.length && (
                 <button className="none" onClick={() => show('new')}>
                   ＋ 创建群聊
@@ -331,15 +344,16 @@ function App() {
           modal={action}
           open={popup}
           setOpen={menu}
-          edit={() => show('edit')}
+          edit={() => manage(group)}
         />
+        <BranchBar {...{ group, room, openThread, manage, go, ui }} />
         {failure && (
           <button className="notice" onClick={() => location.reload()}>
             {failure} <RefreshCw size={14} />
           </button>
         )}
         <div className="scroll-area" ref={list} onScroll={updateScroll}>
-          {!room.messages.length ? (
+          {!messages.length ? (
             <Welcome {...{ room, s, connect }} fill={insert} />
           ) : (
             <div className="feed">
@@ -350,7 +364,7 @@ function App() {
                   {room.missingArchive ? ' · 本机副本缺失' : ' · 独立副本'}
                 </div>
               )}
-              {room.messages.length > visible && (
+              {messages.length > visible && (
                 <button
                   className="more-original"
                   onClick={() => {
@@ -362,20 +376,29 @@ function App() {
                     requestAnimationFrame(() => (el.scrollTop = el.scrollHeight - old + y))
                   }}
                 >
-                  加载更早消息 · 还有 {room.messages.length - visible} 条
+                  加载更早消息 · 还有 {messages.length - visible} 条
                 </button>
               )}
-              {room.messages.slice(-visible).map((m, i) => (
+              {messages.slice(-visible).map((m, i) => (
                 <div key={m.id}>
                   {room.origin &&
-                    room.messages[room.messages.length - Math.min(visible, room.messages.length) + i - 1]
-                      ?.imported &&
+                    messages[messages.length - Math.min(visible, messages.length) + i - 1]?.imported &&
                     !m.imported && <div className="import-badge">在合筌中继续的对话</div>}
                   <Message
                     m={m}
                     s={s}
                     dm={room.dm}
                     connect={connect}
+                    forward={
+                      room.groupId && group?.members.includes(m.who) && !m.fromGroup
+                        ? () => {
+                            forward(m)
+                            show('forward')
+                          }
+                        : null
+                    }
+                    discuss={!room.dm && room.members.includes(m.who) ? () => openThread(room, m.who) : null}
+                    original={m.fromGroup ? () => go(m.fromGroup, m.id) : null}
                     copy={copy}
                     retry={(x) => {
                       if (!ready(s, x.who)) return connect(x.who)
@@ -396,7 +419,7 @@ function App() {
           )}
         </div>
         <div className="foot">
-          {below && room.messages.length > 0 && (
+          {below && messages.length > 0 && (
             <Btn
               className="jump"
               title="滚动至最新消息"
@@ -465,11 +488,31 @@ function App() {
           }}
         />
       )}
-      {(modal === 'new' || modal === 'edit') && (
-        <GroupEdit room={modal === 'new' ? null : room} close={close} save={saveGroup} />
+      {(modal === 'new' || modal === 'team') && (
+        <TeamEditor
+          room={modal === 'new' ? null : ui.rooms.find((g) => g.id === configGroup?.id) || group || groups[0]}
+          s={s}
+          preferred={configGroup?.preferred}
+          close={close}
+          save={saveGroup}
+        />
+      )}
+      {modal === 'forward' && share && group && (
+        <ForwardDialog
+          msg={share}
+          group={group}
+          close={close}
+          submit={async () => {
+            follow.current = true
+            showCount(80)
+            const ok = await change((st) => forwardAnswer(st, room.id, share.id))
+            close()
+            if (ok) notify('已转发到「' + group.title + '」')
+          }}
+        />
       )}
       {modal === 'role' && <RoleEditor current={person} {...{ ui, room, close, change }} />}
-      {modal === 'usage' && <Usage close={close} />}
+      {modal === 'usage' && <Usage ui={ui} close={close} />}
       {modal === 'rename' && <NameChat {...{ room, close, edit }} />}
       {modal === 'search' && <SearchBox {...{ ui, close, go }} />}
       {modal === 'import' && (
@@ -488,7 +531,7 @@ function App() {
       )}
       {modal === 'memory' && (
         <MemoryDesk
-          {...{ room, ui, s, extra, close, go }}
+          {...{ room: { ...room, messages }, ui, s, extra, close, go }}
           prompt={draft.text}
           commit={async ({ notes, bookId, books, focusedMemory }) => {
             const ok = await change((st) => ({
@@ -523,11 +566,15 @@ function App() {
       {['clear', 'delete'].includes(modal) && (
         <Modal title={modal === 'clear' ? '清空消息？' : room.dm ? '删除对话？' : '删除群聊？'} close={close}>
           <p>
-            {running
+            {running || (modal === 'delete' && busyBelow)
               ? '请先停止本轮回复。'
               : modal === 'clear'
                 ? '将清空「' + room.title + '」的全部本地消息，保留会话记忆。此操作无法撤销。'
-                : '将删除「' + room.title + '」及其所有本地消息和记忆，此操作无法撤销。'}
+                : '将删除「' +
+                  room.title +
+                  '」及其所有本地消息和记忆，' +
+                  (threadCount ? '包括 ' + threadCount + ' 个群内角色对话，' : '') +
+                  '此操作无法撤销。'}
           </p>
           <div className="actions">
             <button className="secondary" onClick={close}>
@@ -535,17 +582,14 @@ function App() {
             </button>
             <button
               className="danger"
-              disabled={running}
+              disabled={running || (modal === 'delete' && busyBelow)}
               onClick={() => {
-                if (modal === 'delete')
-                  change((st) => {
-                    const rooms = st.rooms.filter((r) => r.id !== room.id)
-                    return { ...st, rooms, active: rooms[0].id }
-                  })
+                if (modal === 'delete') change((st) => removeRoom(st, room.id))
                 else
                   edit(room.id, (r) => ({
                     ...r,
                     messages: [],
+                    hiddenThrough: r.primaryBranch ? Date.now() : undefined,
                     origin: undefined,
                     missingArchive: false,
                     allowHistory: false,

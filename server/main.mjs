@@ -7,7 +7,7 @@ import { ChatGPT } from './chatgpt.mjs'
 import { ensureData, read, atomic, cleanError, windows, option, data } from './storage.mjs'
 import { folder, external, loginCli, findBin, configureTools, validWorkspace, pickTool } from './local.mjs'
 import { probe, geminiModels, runCLI } from './cli.mjs'
-import { people, ids, context, initial, upgrade } from '../shared.mjs'
+import { people, ids, context, initial, upgrade, groupInvariant } from '../shared.mjs'
 import { Relay } from './gemini-apps.mjs'
 import { Ledger, limits } from './usage.mjs'
 import { hydrate, saveSnapshot } from './archives.mjs'
@@ -256,7 +256,7 @@ async function handler(req, res) {
     path = url.pathname,
     asset = path.slice(1)
   if (req.method === 'GET') {
-    if (path === '/health') return reply(res, { app: 'groupwork', version: '0.9.0', active: sessions.size })
+    if (path === '/health') return reply(res, { app: 'groupwork', version: '0.9.1', active: sessions.size })
     if (path === '/auth/callback') {
       let ok = true
       try {
@@ -389,6 +389,7 @@ async function handler(req, res) {
           ),
         '无效会话。',
       )
+      need(groupInvariant(b.ui), '群聊和角色的关联不一致，请重新加载。')
       snapshot = saveSnapshot(snapshot, b.ui)
       return reply(res, { revision: snapshot.revision })
     }

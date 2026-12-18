@@ -39,7 +39,7 @@ import {
 } from 'lucide-react'
 import { people, ids, names, provider, roster } from '../shared.mjs'
 import { Takeover } from './relay.jsx'
-import { Boxes } from 'lucide-react'
+import { Boxes, Forward, MessagesSquare as GroupIcon } from 'lucide-react'
 import { apiId } from '../models.mjs'
 import { status, ready, stamp, individual, busy, useURL, exportChat } from './client.js'
 
@@ -103,62 +103,14 @@ export function Anchor({ url, children, className = '' }) {
     </a>
   )
 }
-export function GroupEdit({ room, close, save }) {
-  const [title, setTitle] = useState(room?.title || ''),
-    [members, setMembers] = useState(room?.members || ids)
-  function flip(id) {
-    setMembers(members.includes(id) ? members.filter((x) => x !== id) : [...members, id])
-  }
-  return (
-    <Modal title={room ? '群聊设置' : '新建群聊'} close={close}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (members.length) save(title.trim(), members)
-        }}
-      >
-        <label className="fieldname">
-          群聊名称
-          <input
-            className="field"
-            autoFocus
-            placeholder="输入群聊名称"
-            value={title}
-            maxLength={45}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-        </label>
-        <div className="fieldname">选择成员</div>
-        <p className="tip">依次接力会按勾选顺序回答。取消勾选后可重新排序。</p>
-        {roster().map((id) => (
-          <button key={id} className="choose-row" type="button" onClick={() => flip(id)}>
-            <Logo id={id} size={24} />
-            <b>{names[id]}</b>
-            <span>{people[id].title}</span>
-            <span className={'check ' + (members.includes(id) ? 'yes' : '')}>
-              {members.indexOf(id) + 1 || ''}
-            </span>
-          </button>
-        ))}
-        <div className="actions">
-          <small>{members.length} 位成员</small>
-          <button type="button" className="secondary" onClick={close}>
-            取消
-          </button>
-          <button className="primary" disabled={!members.length}>
-            {room ? '保存更改' : '创建群聊'}
-          </button>
-        </div>
-      </form>
-    </Modal>
-  )
-}
 export function SearchBox({ ui, close, go }) {
+  const label = (r) =>
+    r.groupId ? (ui.rooms.find((g) => g.id === r.groupId)?.title || '群聊') + ' / ' + r.title : r.title
   const [q, set] = useState('')
   const query = q.trim().toLowerCase()
   const results = ui.rooms
     .flatMap((r) => {
-      const ret = r.title.toLowerCase().includes(query) ? [{ r }] : []
+      const ret = label(r).toLowerCase().includes(query) ? [{ r }] : []
       if (query)
         for (const m of [...r.messages].reverse()) {
           const pos = m.text.toLowerCase().indexOf(query)
@@ -188,7 +140,7 @@ export function SearchBox({ ui, close, go }) {
           <button key={m?.id || r.id} onClick={() => go(r.id, m?.id)}>
             {r.dm ? <Logo id={r.members[0]} /> : <MessagesSquare size={20} />}
             <div>
-              <b>{r.title}</b>
+              <b>{label(r)}</b>
               {m && <p>{preview}</p>}
             </div>
             <ArrowRight size={16} />
@@ -265,7 +217,11 @@ export function Welcome({ room, s, fill, connect }) {
           ? ready(s, members[0])
             ? provider(members[0]) === 'gemini'
               ? '发送问题后，选择网页交接、手机扫码或 MCP 回传。'
-              : '这是独立私聊，消息不会进入群聊。'
+              : room.groupId
+                ? room.primaryBranch
+                  ? '这里汇集该角色参与的群内问答。单独追问仅在这里可见。'
+                  : '这是独立的角色对话，不带入其他对话的历史。'
+                : '这是独立私聊，消息不会进入群聊。'
             : '连接 ' + room.title + ' 后，即可在这里单独对话。'
           : '向群聊提问，或用 @ 指定成员回答'}
       </p>
@@ -314,7 +270,7 @@ const mdParts = {
     /^https?:\/\//i.test(href || '') ? <Anchor url={href}>{children}</Anchor> : <span>{children}</span>,
   img: ({ alt }) => <span>{alt}</span>,
 }
-export function Message({ m, dm, s, connect, retry, pin, copy, reply }) {
+export function Message({ m, dm, s, connect, retry, pin, copy, reply, forward, discuss, original }) {
   const me = m.who === 'me'
   return (
     <article id={'m' + m.id} className={me ? 'msg me' : 'msg bot'}>
@@ -333,6 +289,13 @@ export function Message({ m, dm, s, connect, retry, pin, copy, reply }) {
           ) : !dm ? (
             <span>{m.targets.map((id) => '@' + names[id]).join(' ')}</span>
           ) : null}
+          {m.forwarded && <span className="origin-label">转发自角色对话</span>}
+          {original && (
+            <button className="origin-label" onClick={original}>
+              来自群聊
+              <ArrowUpRight size={12} />
+            </button>
+          )}
           <time>
             {m.atUnknown
               ? ''
@@ -359,7 +322,7 @@ export function Message({ m, dm, s, connect, retry, pin, copy, reply }) {
         {busy(m) && (
           <div className="waiting">
             <LoaderCircle className="spin" size={15} />
-            {m.status === 'pending' ? '等待上一位完成' : m.progress || m.stage || '正在连接'}
+            {m.status === 'pending' ? m.stage || '等待上一位完成' : m.progress || m.stage || '正在连接'}
           </div>
         )}
         {m.takeover && busy(m) && <Takeover job={m.id} s={s} connect={connect} />}
@@ -388,10 +351,22 @@ export function Message({ m, dm, s, connect, retry, pin, copy, reply }) {
                 <MessageSquareQuote />
               </Btn>
             )}
-            {!me && !m.imported && (
+            {!me && !m.imported && !m.forwarded && !m.fromGroup && (
               <Btn title="重新生成" onClick={() => retry(m)}>
                 <RefreshCw />
               </Btn>
+            )}
+            {forward && m.status === 'done' && (
+              <button className="discuss-link" onClick={forward}>
+                <Forward size={14} />
+                转发到群聊
+              </button>
+            )}
+            {discuss && m.status === 'done' && (
+              <button className="discuss-link" onClick={discuss}>
+                <GroupIcon size={14} />
+                单独追问
+              </button>
             )}
             {!!m.memoryCount && <small>已引用 {m.memoryCount} 条记忆</small>}
             {m.usage > 0 && <small>{m.usage.toLocaleString()} tokens</small>}
@@ -481,9 +456,9 @@ export function Header({ room, s, collapsed, toggle, modal, open, setOpen, edit,
               </button>
             )}
             {!room.dm && (
-              <button onClick={() => action('role')}>
+              <button onClick={() => action('group-role')}>
                 <UserRoundPlus />
-                新建角色
+                添加群内角色
               </button>
             )}
             {room.dm && (
@@ -492,7 +467,7 @@ export function Header({ room, s, collapsed, toggle, modal, open, setOpen, edit,
                 新建独立对话
               </button>
             )}
-            {room.dm && room.id !== room.members[0] && (
+            {room.dm && !room.primaryBranch && room.id !== room.members[0] && (
               <button onClick={() => action('rename')}>
                 <NotebookPen />
                 重命名对话
@@ -508,7 +483,7 @@ export function Header({ room, s, collapsed, toggle, modal, open, setOpen, edit,
               导出 Markdown
             </button>
             <button onClick={() => action('clear')}>清空消息</button>
-            {(!room.dm || room.id !== room.members[0]) && (
+            {!room.primaryBranch && (!room.dm || room.id !== room.members[0]) && (
               <button className="red" onClick={() => action('delete')}>
                 删除{room.dm ? '对话' : '群聊'}
               </button>

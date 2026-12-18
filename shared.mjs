@@ -27,10 +27,15 @@ export const people = {
 export const ids = Object.keys(people)
 export const names = Object.fromEntries(ids.map((id) => [id, people[id].name]))
 export const provider = (id) => people[id]?.provider || id
-export const roster = () => Object.keys(people)
+export const roster = (groupId) =>
+  Object.keys(people).filter((id) => !people[id].groupId || people[id].groupId === groupId)
+export function roleAliases(label) {
+  const name = label.trim().toLowerCase()
+  return [...new Set([name, name.replace(/\s+(?=\d+$)/, '')])]
+}
 export const modelIds = () => roster().filter((id) => !people[id].provider)
 export function bind(ui) {
-  for (const id of roster())
+  for (const id of Object.keys(people))
     if (!ids.includes(id)) {
       delete people[id]
       delete names[id]
@@ -47,7 +52,7 @@ export function bind(ui) {
   }
   for (const p of ui.personas || []) {
     if (!/^role-[a-f0-9-]{36}$/.test(p.id) || !modelIds().includes(p.provider)) continue
-    people[p.id] = { ...p, alt: [p.name.toLowerCase()], title: people[p.provider].name }
+    people[p.id] = { ...p, alt: roleAliases(p.name), title: people[p.provider].name }
     names[p.id] = p.name
   }
   return ui
@@ -98,6 +103,53 @@ export function parseMentions(text, members, remove = false) {
   return remove ? stripped : found
 }
 export const mentions = (text, members) => parseMentions(text, members)
+
+// Members sharing a provider are still distinct speakers. Only public turns involving
+// this speaker may be projected into a group's primary role conversation.
+export function publicTurns(messages, who) {
+  const questionIds = new Set(
+    messages.filter((m) => m.who === who && m.status === 'done' && m.parent).map((m) => m.parent),
+  )
+  return messages.filter((m) =>
+    m.who === 'me' ? questionIds.has(m.id) : m.who === who && m.status === 'done' && !m.forwarded,
+  )
+}
+export function groupParent(ui, room) {
+  return room?.groupId ? ui.rooms.find((r) => !r.dm && r.id === room.groupId) : null
+}
+export function roleFeed(ui, room) {
+  if (!room?.primaryBranch) return room?.messages || []
+  const group = groupParent(ui, room)
+  if (!group?.members.includes(room.members[0])) return room.messages
+  const visible = publicTurns(group.messages, room.members[0])
+    .filter((m) => !room.hiddenThrough || m.time > room.hiddenThrough)
+    .map((m) => ({ ...m, fromGroup: group.id }))
+  return [...visible, ...room.messages].sort((a, b) => a.time - b.time)
+}
+export function roleHistory(room, actor, prior, relay) {
+  const base = !room.dm && people[actor]?.independent ? publicTurns(prior, actor) : prior
+  return historyFor([...base, ...relay])
+}
+export function groupInvariant(ui) {
+  const rooms = new Map(ui.rooms.map((r) => [r.id, r]))
+  const scoped = new Map(ui.personas.filter((p) => p.groupId).map((p) => [p.id, p.groupId]))
+  if (rooms.size !== ui.rooms.length || scoped.size !== ui.personas.filter((p) => p.groupId).length)
+    return false
+  for (const parent of scoped.values()) if (!rooms.has(parent) || rooms.get(parent).dm) return false
+  const primary = new Set()
+  for (const r of ui.rooms) {
+    if (new Set(r.members).size !== r.members.length) return false
+    if (r.groupId) {
+      const parent = rooms.get(r.groupId)
+      if (!r.dm || r.members.length !== 1 || !parent || parent.dm || r.origin) return false
+      const key = JSON.stringify([r.groupId, r.members[0]])
+      if (r.primaryBranch && primary.has(key)) return false
+      if (r.primaryBranch) primary.add(key)
+    }
+    if (r.members.some((id) => scoped.has(id) && scoped.get(id) !== (r.dm ? r.groupId : r.id))) return false
+  }
+  return true
+}
 export function historyFor(items) {
   let size = 0
   const history = []

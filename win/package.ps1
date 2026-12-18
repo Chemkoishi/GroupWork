@@ -18,7 +18,7 @@ $files = @{
     server=@('archives.mjs','chatgpt.mjs','cli.mjs','gemini-apps.mjs','local.mjs','localhost-run.keys','main.mjs','native-history.mjs','phone.mjs','providers.mjs','storage.mjs','tunnel.mjs','usage.mjs')
     public=@('index.html','logo.svg','app.js','app.css','import-worker.js','chat.svg','codex.svg','agy.svg','gemini.svg','antigravity.svg')
     examples=@('models.json','config.toml','.env.example')
-    docs=@('group-chat.png','models.png')
+    docs=@('group-chat.png','group-roles.png','models.png')
     win=@('install-agy.ps1','install-cloudflared.ps1')
 }
 foreach ($dir in $files.Keys){

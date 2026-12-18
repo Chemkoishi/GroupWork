@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { api, recover, stream, unique, busy, ready } from './client.js'
-import { historyFor, bind, provider, people } from '../shared.mjs'
+import { roleHistory, roleFeed, bind, provider, people } from '../shared.mjs'
 import { memoryFor } from '../memory.mjs'
 
 export function useDesk() {
@@ -150,7 +150,8 @@ export function useDesk() {
       time: Date.now(),
       text: '',
       parent: user.id,
-      status: user.mode === 'relay' && i ? 'pending' : 'running',
+      status: (user.mode === 'relay' ? i > 0 : i >= 6) ? 'pending' : 'running',
+      stage: user.mode !== 'relay' && i >= 6 ? '等待空闲位置' : undefined,
     }))
     const job = { ctrl, pending }
     jobs.current.set(id, job)
@@ -173,7 +174,10 @@ export function useDesk() {
       }
       const localOptIn = room.origin?.source === 'gemini' && room.dm && room.allowHistory === true
       const activeMemory = item.provider === 'gemini' && !s.cfg.appContext && !localOptIn ? '' : memory.text
-      patch({ status: 'running', memoryCount: activeMemory ? memory.included.length : 0 }, true)
+      patch(
+        { status: 'running', stage: '正在连接', memoryCount: activeMemory ? memory.included.length : 0 },
+        true,
+      )
       let text = ''
       try {
         const result = await stream(
@@ -184,7 +188,7 @@ export function useDesk() {
             alias: item.alias,
             role: people[item.who].role,
             prompt: user.text,
-            history: historyFor([...prior, ...previous]),
+            history: roleHistory(room, item.who, prior, previous),
             file: user.file,
             write: user.write,
             project: s.cfg.workspace,
@@ -221,27 +225,39 @@ export function useDesk() {
     try {
       if (user.mode === 'relay') {
         for (const item of pending) await one(item)
-      } else await Promise.all(pending.map(one))
+      } else {
+        let index = 0
+        async function worker() {
+          while (index < pending.length) await one(pending[index++])
+        }
+        await Promise.all(Array.from({ length: Math.min(pending.length, 6) }, worker))
+      }
     } finally {
       jobs.current.delete(id)
     }
   }
   function send(room, p) {
-    return generate(room, { ...p, id: unique(), who: 'me', time: Date.now() }, p.targets, room.messages)
+    return generate(
+      room,
+      { ...p, id: unique(), who: 'me', time: Date.now() },
+      p.targets,
+      roleFeed(data.current, room),
+    )
   }
   function retry(room, m) {
     if (jobs.current.has(room.id)) return notify('请等待本轮结束。')
-    const index = room.messages.findIndex((x) => x.id === m.parent)
+    const messages = roleFeed(data.current, room)
+    const index = messages.findIndex((x) => x.id === m.parent)
     if (index < 0) return
-    const user = { ...room.messages[index], write: false }
-    const prior = room.messages.slice(0, index)
+    const user = { ...messages[index], write: false }
+    const prior = messages.slice(0, index)
     if (user.mode === 'relay')
       prior.push(
-        ...room.messages
-          .slice(index + 1, room.messages.indexOf(m))
+        ...messages
+          .slice(index + 1, messages.indexOf(m))
           .filter((x) => x.parent === user.id && x.status === 'done' && x.who !== m.who),
       )
-    if (room.messages[index].write) notify('重试使用只读权限。如需编辑，请重新发送。')
+    if (messages[index].write) notify('重试使用只读权限。如需编辑，请重新发送。')
     generate(room, user, [m.who], prior, true)
   }
   function stop(id) {

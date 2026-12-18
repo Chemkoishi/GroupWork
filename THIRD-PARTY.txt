@@ -1,4 +1,4 @@
-GROUP WORK 0.9.0 – Third party notices
+GROUP WORK 0.9.1 – Third party notices
 
 Product names and logos are trademarks of their respective owners.
 The OpenAI, Google and Cloudflare command line tools are external dependencies, not bundled in this package.

@@ -74,7 +74,7 @@ export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, c
       !dm && ((!target && !tagged.length) || /(?:^|[^\w@])@(?:all|所有人|全体成员)(?!\w)/i.test(text))
     if (
       !dm &&
-      mentions(text, roster()).some((id) => !members.includes(id)) &&
+      mentions(text, [...new Set([...members, ...roster(room.id)])]).some((id) => !members.includes(id)) &&
       !/@(all|所有人|全体成员)/i.test(text)
     )
       return notify('点名的成员尚未加入当前群，请先在群聊设置中添加。')
@@ -91,7 +91,6 @@ export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, c
       connect(offline[0])
       return
     }
-    if (targets.length > 9) return notify('单次最多可同时选择 9 位成员，请点名发送。')
     if (auto && targets.length < chosen.length)
       notify('本轮发送给 ' + targets.map((id) => names[id]).join('、') + '。')
     send({ text: text.trim(), file, mode, targets, write: !!(write && canEdit) })
@@ -137,7 +136,9 @@ export function Composer({ room, s, draft, setDraft, send, stop, notify, busy, c
         ) : (
           <div className="private">
             <LockKeyhole size={14} />
-            单独发送给 {room.title}
+            {room.groupId
+              ? '仅发送给 ' + names[members[0]] + ' · 不自动发到群里'
+              : '单独发送给 ' + room.title}
           </div>
         )}
         {!dm && (

@@ -6,7 +6,7 @@ using System.Reflection;
 using Microsoft.Win32;
 [assembly: AssemblyTitle("合筌 · GROUP WORK")]
 [assembly: AssemblyProduct("GROUP WORK")]
-[assembly: AssemblyVersion("0.9.0.0")]
+[assembly: AssemblyVersion("0.9.1.0")]
 class Launcher {
     static bool Usable(string path){
         if(!File.Exists(path))return false;

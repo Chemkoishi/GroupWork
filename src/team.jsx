@@ -12,11 +12,11 @@ import {
   BarChart3,
   LoaderCircle,
 } from 'lucide-react'
-import { names, ids, people, roster, provider, makeRoom, modelIds } from '../shared.mjs'
+import { names, ids, people, roster, provider, makeRoom, modelIds, roleAliases } from '../shared.mjs'
 import { apiId } from '../models.mjs'
 import { unique, api, busy, status, ready, useURL } from './client.js'
 import { Modal, Logo, Btn, Anchor } from './views.jsx'
-const presets = [
+export const presets = [
   ['总控', '协调需求和分工，确定验收标准，检查证据并汇总不同成员的意见。不要代替其他成员发言。'],
   ['后端', '负责接口设计、数据模型、服务端实现和异常处理，说明兼容性与验证步骤。'],
   ['评审 1', '负责正确性评审，检查业务逻辑、回归风险、边界条件和测试覆盖。按影响排序并给出复现方法。'],
@@ -31,7 +31,7 @@ export function Threads({ ui, room, s, go, newChat, editRole, newRole, fold, sec
         roster()
           .sort((a, b) => Number(ids.includes(a)) - Number(ids.includes(b)))
           .map((id) => {
-            const chats = ui.rooms.filter((r) => r.dm && r.members[0] === id)
+            const chats = ui.rooms.filter((r) => r.dm && !r.groupId && r.members[0] === id)
             const first = chats.find((r) => r.id === id) || chats.at(-1)
             return (
               <div className="contact" key={id}>
@@ -122,7 +122,14 @@ export function RoleEditor({ ui, room, current, close, change }) {
     if (!/^[\p{L}\p{N} ._-]{1,22}$/u.test(label) || !text.trim())
       return warn('请填写角色名和职责。名称可用中文、字母、数字、空格、点、短横线和下划线。')
     if (
-      roster().some((id) => id !== current && people[id].alt.includes(label.toLowerCase())) ||
+      [
+        ...new Set([
+          ...roster(),
+          ...ui.rooms
+            .filter((g) => !g.dm && (g.members.includes(current) || (add && g.id === room.id)))
+            .flatMap((g) => g.members),
+        ]),
+      ].some((id) => id !== current && people[id].alt.some((a) => roleAliases(label).includes(a))) ||
       ['所有人', '全体成员', 'all'].includes(label.toLowerCase())
     )
       return warn('名称或别名已使用，请换一个。')
@@ -267,7 +274,7 @@ function quotaTime(v) {
     hour12: false,
   })
 }
-export function Usage({ close, initialRoom }) {
+export function Usage({ close, ui }) {
   const [limits, set] = useState(null),
     [loading, wait] = useState(false),
     [entries, log] = useState([]),
@@ -422,6 +429,11 @@ export function Usage({ close, initialRoom }) {
                   <tr key={r.id}>
                     <td>
                       <Logo id={r.provider} size={17} /> {names[r.id] || names[r.provider]}
+                      {people[r.id]?.groupId && (
+                        <small className="usage-parent">
+                          {ui.rooms.find((g) => g.id === people[r.id].groupId)?.title}
+                        </small>
+                      )}
                     </td>
                     <td>{r.calls}</td>
                     <td>{r.detail ? num(r.input) : '—'}</td>

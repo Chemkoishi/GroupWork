@@ -358,7 +358,7 @@ export function Settings({ initial, s, update, close, notify, quit }) {
       </div>
       <div className="actions">
         <small>
-          {busy ? '正在处理…' : '合筌 · GROUP WORK 0.9.0 · ' + (s.relay.url ? '临时通道已开' : '仅本机访问')}
+          {busy ? '正在处理…' : '合筌 · GROUP WORK 0.9.1 · ' + (s.relay.url ? '临时通道已开' : '仅本机访问')}
         </small>
         <button className="secondary" onClick={close}>
           关闭

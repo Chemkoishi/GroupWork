@@ -1,0 +1,519 @@
+.group-line,
+.branch-line,
+.branch-bar,
+.branch-scroll,
+.team-entry,
+.model-pick,
+.team-line,
+.blueprints,
+.entry-tools,
+.available-list,
+.keep-base {
+  display: flex;
+  align-items: center;
+}
+.group-line,
+.branch-line,
+.group-name,
+.branch-name,
+.branch-more {
+  min-width: 0;
+}
+.group-line,
+.branch-line,
+.branch-more {
+  border-radius: 9px;
+  color: #35423f;
+}
+.group-line {
+  padding: 2px 6px 2px 3px;
+}
+.group-line:hover,
+.branch-line:hover,
+.branch-more:hover {
+  background: #ebf1ee;
+}
+.group-node .chosen {
+  color: #0a695b;
+  background: #dff1eb;
+}
+.group-name,
+.branch-name,
+.branch-more {
+  justify-content: flex-start;
+  gap: 8px;
+  flex: 1;
+  text-align: left;
+}
+.group-name {
+  min-height: 35px;
+}
+.group-name b {
+  font-size: 13.5px;
+  font-weight: 560;
+}
+.group-line .icon,
+.branch-line .icon {
+  height: 25px;
+  width: 24px;
+  color: #7d8d87;
+}
+.group-line .icon:hover,
+.branch-line .icon:hover {
+  color: var(--green);
+  background: #fff;
+}
+.group-line .icon svg,
+.branch-line .icon svg {
+  width: 14px;
+  height: 14px;
+}
+.group-name small,
+.branch-name small,
+.branch-name > .spin,
+.group-name > .spin {
+  margin-left: auto;
+  font-size: 11px;
+}
+.group-name small {
+  padding: 1px 4px;
+}
+.group-children {
+  margin: 3px 0 7px 15px;
+  padding-left: 7px;
+  border-left: 1px solid #dfe8e3;
+}
+.branch-line {
+  padding: 0 6px 0 9px;
+  margin: 1px 0;
+  gap: 5px;
+}
+.branch-name {
+  min-height: 34px;
+  font-size: 13px;
+  gap: 8px;
+}
+.branch-name .codex {
+  margin: 0 -2.5px;
+}
+.branch-name small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 62px;
+}
+.branch-more {
+  width: calc(100% - 13px);
+  margin: 0 0 2px 13px;
+  padding: 5px 6px;
+  font-size: 12px;
+  color: var(--weak);
+}
+.branch-bar {
+  min-height: 49px;
+  flex-shrink: 0;
+  background: #fff;
+  padding: 7px clamp(18px, 2.2vw, 38px);
+  gap: 10px;
+  border-bottom: 1px solid #edf0ee;
+}
+.branch-scroll {
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  min-width: 0;
+  flex: 1;
+  padding: 1px 0;
+}
+.branch-scroll .section-label {
+  font-size: 12px;
+  color: #84908b;
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+.actor-token,
+.back-group,
+.add-actor {
+  font-size: 12.5px;
+  border-radius: 8px;
+  gap: 6px;
+  padding: 4px 9px;
+  min-height: 30px;
+  color: #44554f;
+  flex-shrink: 0;
+}
+.actor-token {
+  background: #f6f8f7;
+  border: 1px solid #edf1ef;
+}
+.actor-token .codex {
+  margin: -2px;
+}
+.actor-token:hover,
+.actor-token.marked {
+  background: #e6f5ee;
+  color: var(--forest);
+  border-color: #c5e6d9;
+}
+.back-group,
+.add-actor,
+.discuss-link {
+  color: var(--forest);
+}
+.back-group:hover,
+.add-actor:hover,
+.discuss-link:hover {
+  background: var(--mint);
+}
+.back-group {
+  background: #f3f8f5;
+  max-width: 28%;
+}
+.back-group span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.add-actor {
+  padding-inline: 8px;
+}
+.origin-label,
+.discuss-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+.origin-label {
+  font-size: 11px;
+  background: #f1f6f4;
+  color: #61776e;
+}
+.forward-preview {
+  max-height: 35vh;
+  overflow: auto;
+  padding: 15px;
+  background: #f4f7f6;
+  border-radius: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  line-height: 1.75;
+}
+dialog.team-editor {
+  width: min(676px, 95vw);
+  overflow: hidden;
+}
+.team-editor .dialog-content {
+  display: flex;
+  flex-direction: column;
+  max-height: 91dvh;
+}
+.team-editor .mod-head {
+  margin-bottom: 13px;
+  flex-shrink: 0;
+}
+.team-editor .team-scroll {
+  overflow-y: auto;
+  padding: 1px 5px 4px 1px;
+  overscroll-behavior: contain;
+}
+.group-title-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.group-title-label .field {
+  margin: 0;
+  font-weight: 450;
+  padding: 8px 11px;
+}
+.role-studio {
+  margin: 15px 0 14px;
+  border: 1px solid #d3e9df;
+  background: #f5faf8;
+  padding: 15px;
+  border-radius: 14px;
+}
+.model-pick {
+  gap: 10px;
+}
+.model-pick select {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #dbe6df;
+  border-radius: 9px;
+  padding: 7px 8px;
+  font-size: 13px;
+  color: #304139;
+  outline-color: #84c5b6;
+}
+.model-pick .quick-add {
+  border-radius: 9px;
+  background: #147967;
+  font-size: 13px;
+  color: white;
+  padding: 8px 13px;
+  gap: 6px;
+}
+.model-pick .quick-add:hover {
+  background: #095d50;
+}
+.role-studio p {
+  font-size: 12.5px;
+  margin: 10px 0 11px;
+  color: #657870;
+}
+.blueprints,
+.available-list {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.blueprints button,
+.available-list button {
+  font-size: 12.5px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #dce6e0;
+  gap: 4px;
+  background: #fff;
+  color: #376256;
+}
+.blueprints button:hover,
+.available-list button:hover {
+  border-color: #9dcdbe;
+  color: #0a7564;
+}
+.keep-base {
+  gap: 6px;
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: #63746c;
+}
+.keep-base input {
+  accent-color: #117969;
+  margin: 0;
+}
+.team-line {
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+.team-line b {
+  font-weight: 580;
+}
+.subline {
+  margin: 17px 0 8px;
+}
+.available-list {
+  padding: 10px 0 12px;
+}
+.team-entry {
+  padding: 10px 7px;
+  gap: 9px;
+  border-bottom: 1px solid #eef2f0;
+}
+.team-entry:first-child {
+  border-top: 1px solid #eef2f0;
+}
+.team-entry.editing {
+  background: #f5faf8;
+}
+.team-entry > small {
+  min-width: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.team-entry > .codex {
+  margin: 0 -2.5px;
+}
+.member-data {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  gap: 3px;
+}
+.member-data span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+}
+.member-data strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.member-data em {
+  font-size: 11px;
+  font-style: normal;
+  color: #647d70;
+  background: #edf4f0;
+  padding: 1px 6px;
+  border-radius: 5px;
+  max-width: 125px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.member-data small {
+  max-width: 100%;
+  color: #7c8781;
+  font-size: 12px;
+}
+.team-entry .icon {
+  width: 27px;
+  height: 27px;
+}
+.entry-tools button.icon svg {
+  width: 15px;
+  height: 15px;
+}
+.entry-tools button:disabled {
+  opacity: 0.26;
+}
+.entry-tools button:last-child:hover {
+  color: #bd513d;
+  background: #fff3f0;
+}
+.role-detail {
+  padding: 14px;
+  border-radius: 13px;
+  border: 1px solid #d7e6df;
+  margin: 10px 0;
+}
+.role-detail .team-line b {
+  margin-right: auto;
+}
+.role-detail label:not(.keep-base) {
+  display: block;
+  font-size: 12px;
+  margin-top: 9px;
+  color: var(--weak);
+}
+.role-detail .field {
+  margin-top: 4px;
+}
+.team-editor .actions {
+  border-top: 1px solid var(--edge);
+  padding-top: 16px;
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+.team-editor .leave-tip {
+  display: block;
+  margin-top: 11px;
+  line-height: 1.7;
+}
+.team-editor .import-warning {
+  margin: 9px 0 0;
+}
+@media (max-width: 650px) {
+  .branch-bar {
+    padding: 7px 11px;
+    gap: 4px;
+  }
+  .branch-scroll {
+    gap: 5px;
+  }
+  .branch-scroll .section-label {
+    display: none;
+  }
+  .actor-token,
+  .back-group,
+  .add-actor {
+    padding: 4px 7px;
+    font-size: 12px;
+  }
+  .role-studio {
+    padding: 10px;
+  }
+  .model-pick > img,
+  .model-pick > svg {
+    display: none;
+  }
+  .model-pick {
+    gap: 6px;
+  }
+  .model-pick select {
+    font-size: 12px;
+  }
+  .model-pick .quick-add {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .blueprints button {
+    padding: 5px 7px;
+  }
+  .team-entry {
+    gap: 6px;
+    padding-inline: 2px;
+    flex-wrap: wrap;
+  }
+  .member-data {
+    min-width: calc(100% - 62px);
+  }
+  .entry-tools {
+    margin-left: auto;
+  }
+  .entry-tools .icon {
+    width: 32px;
+  }
+  .group-title-label {
+    gap: 9px;
+  }
+  .team-editor .actions small {
+    font-size: 11px;
+  }
+  .team-editor .actions .primary,
+  .team-editor .actions .secondary {
+    font-size: 12px;
+    padding: 8px 10px;
+  }
+  .msg-top {
+    flex-wrap: wrap;
+  }
+  .message-tools {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 785px) {
+  .branch-bar {
+    min-height: 42px;
+    padding-block: 4px;
+  }
+  .welcome {
+    padding-block: 12px;
+  }
+  .art {
+    height: 88px;
+    margin-bottom: 8px;
+    transform: scale(0.84);
+  }
+  .ideas {
+    margin-top: 20px;
+  }
+  .below {
+    height: 34px;
+  }
+}
+
+.usage-parent {
+  display: block;
+  padding-left: 22px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (hover: none) {
+  .feed .msg .message-tools:has(.discuss-link) {
+    opacity: 1 !important;
+  }
+}
